@@ -3,7 +3,7 @@ import { generateLevel, TILE_SIZE } from '../maps/levelGenerator.js';
 import { calculateScore } from '../systems/ScoreSystem.js';
 import { SoundSystem } from '../systems/SoundSystem.js';
 
-const MAX_TIME = 260;
+const MAX_TIME = 60;
 const WATER_MAX = 100;
 const WATER_SHOT_COST = 6;
 const WATER_RECHARGE_PER_SECOND = 24;
@@ -22,18 +22,32 @@ export class GameScene extends Phaser.Scene {
     this.sounds = new SoundSystem();
   }
 
+  init(data) {
+    this.currentLevel = data.level || 1;
+    this.totalStats = data.totalStats || {
+      seeds: 0,
+      animals: 0,
+      smokeDamage: 0,
+      fireHits: 0,
+      score: 0
+    };
+    this.finished = false;
+  }
+
   create() {
-    this.level = generateLevel();
+    this.level = generateLevel(this.currentLevel);
     this.grid = this.level.map((row) => row.split(''));
     this.fireCells = new Set();
     this.fastFireCells = new Set();
     this.burnedCells = new Set();
+    
+    const timeLimit = Math.max(30, MAX_TIME - (this.currentLevel * 2));
     this.stats = {
       seeds: 0,
       animals: 0,
       smokeDamage: 0,
       fireHits: 0,
-      timeRemaining: MAX_TIME,
+      timeRemaining: timeLimit,
       escaped: false,
     };
 
@@ -69,6 +83,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_, delta) {
+    if (this.finished) {
+      this.player.setVelocity(0, 0);
+      return;
+    }
     this.handleMovement();
     this.handleWaterInput(delta);
     this.updateFireAnimation();
@@ -231,6 +249,32 @@ export class GameScene extends Phaser.Scene {
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,SHIFT,SPACE');
     this.input.keyboard.on('keydown', () => this.sounds.unlock());
+
+    // Dev Mode Sequence Detector
+    this.devInput = '';
+    this.devMode = false;
+    this.input.keyboard.on('keydown', (event) => {
+      this.devInput += event.key.toLowerCase();
+      if (this.devInput.endsWith('dev')) {
+        this.devMode = !this.devMode;
+        this.devInput = '';
+        if (this.devMode) {
+          this.waterLevel = WATER_MAX;
+          this.sounds.playSeed(); // Feedback sonoro de ativação
+        }
+      }
+      if (this.devInput.length > 10) this.devInput = this.devInput.slice(-10);
+    });
+
+    this.input.keyboard.on('keydown-P', () => {
+      if (this.finished) return;
+      this.scene.pause();
+      this.scene.launch('PauseScene');
+    });
+
+    this.input.keyboard.on('keydown-ESC', () => {
+      this.scene.start('MenuScene');
+    });
   }
 
   createHud() {
@@ -253,10 +297,11 @@ export class GameScene extends Phaser.Scene {
     }).setOrigin(0.5);
     this.hud.add([this.hudBg, this.hudDivider, this.hudText, this.waterBarBg, this.waterBarFill, this.waterText]);
 
-    this.warningText = this.add.text(this.scale.width / 2, this.scale.height - 92, '', {
+    this.warningText = this.add.text(this.scale.width / 2, this.scale.height - 92, 'ESC - Sair sem salvar', {
       fontFamily: 'Pixelify Sans',
-      fontSize: '24px',
-      color: '#ffb16a',
+      fontSize: '22px',
+      color: '#ffffff',
+      alpha: 0.7
     }).setOrigin(0.5).setScrollFactor(0).setDepth(21);
   }
 
@@ -442,6 +487,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.physics.add.overlap(this.player, this.exitZone, () => this.finishGame(true));
     this.physics.add.overlap(this.player, this.fires, () => {
+      if (this.devMode) return;
       this.stats.fireHits += 1;
       this.finishGame(false);
     });
@@ -452,6 +498,7 @@ export class GameScene extends Phaser.Scene {
       delay: 1000,
       loop: true,
       callback: () => {
+        if (this.devMode) return;
         this.stats.timeRemaining -= 1;
         if (this.stats.timeRemaining <= 0) {
           this.finishGame(false);
@@ -460,13 +507,13 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.time.addEvent({
-      delay: 1800,
+      delay: Math.max(800, 3200 - this.currentLevel * 300),
       loop: true,
       callback: () => this.spreadFire(),
     });
 
     this.time.addEvent({
-      delay: 650,
+      delay: Math.max(400, 2000 - this.currentLevel * 200),
       loop: true,
       callback: () => this.spreadFastFire(),
     });
@@ -475,7 +522,7 @@ export class GameScene extends Phaser.Scene {
       delay: 1300,
       loop: true,
       callback: () => {
-        if (this.isPlayerInSmoke()) {
+        if (this.isPlayerInSmoke() && !this.devMode) {
           this.stats.smokeDamage += 1;
           this.cameras.main.shake(100, 0.002);
         }
@@ -517,6 +564,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   handleWaterInput(delta) {
+    if (this.devMode) {
+      this.waterLevel = WATER_MAX;
+    }
+
     if (this.keys.SPACE.isDown) {
       this.shootWater();
       return;
@@ -549,7 +600,9 @@ export class GameScene extends Phaser.Scene {
 
     this.lastWaterShotAt = this.time.now;
     this.lastWaterUseAt = this.time.now;
-    this.waterLevel = Math.max(0, this.waterLevel - WATER_SHOT_COST);
+    if (!this.devMode) {
+      this.waterLevel = Math.max(0, this.waterLevel - WATER_SHOT_COST);
+    }
     this.sounds.playWater();
     this.showWaterJet(direction, targetX, targetY);
 
@@ -732,7 +785,8 @@ export class GameScene extends Phaser.Scene {
 
   spreadFire() {
     const regularFireCells = [...this.fireCells].filter((cell) => !this.fastFireCells.has(cell));
-    this.spreadFromCells(regularFireCells, 2, false);
+    const amount = this.currentLevel < 3 ? 1 : 2;
+    this.spreadFromCells(regularFireCells, amount, false);
   }
 
   spreadFastFire() {
@@ -809,9 +863,13 @@ export class GameScene extends Phaser.Scene {
 
   updateHud() {
     const score = calculateScore(this.stats);
-    this.hudText.setText(
-      `TEMPO ${this.stats.timeRemaining}s   PTS ${score}   SEMENTES ${this.stats.seeds}   ANIMAIS ${this.stats.animals}   FUMACA ${this.stats.smokeDamage}`,
-    );
+    let hudString = `NIVEL ${this.currentLevel}   TEMPO ${this.stats.timeRemaining}s   PTS ${this.totalStats.score + score}   SEMENTES ${this.totalStats.seeds + this.stats.seeds}   ANIMAIS ${this.totalStats.animals + this.stats.animals}`;
+    
+    if (this.devMode) {
+      hudString += '   [DEV MODE]';
+    }
+    
+    this.hudText.setText(hudString);
 
     const waterRatio = Phaser.Math.Clamp(this.waterLevel / WATER_MAX, 0, 1);
     this.waterBarFill.width = 208 * waterRatio;
@@ -830,10 +888,44 @@ export class GameScene extends Phaser.Scene {
     this.finished = true;
     this.stats.escaped = escaped;
     this.stats.timeRemaining = Math.max(0, this.stats.timeRemaining);
-    const score = calculateScore(this.stats);
-    this.scene.start('GameOverScene', {
-      ...this.stats,
-      score,
-    });
+    const stageScore = calculateScore(this.stats);
+
+    if (escaped) {
+      this.player.setVelocity(0, 0);
+      this.player.setTint(0x91f0a6); // Feedback visual de "congelado/seguro"
+      
+      this.totalStats.seeds += this.stats.seeds;
+      this.totalStats.animals += this.stats.animals;
+      this.totalStats.smokeDamage += this.stats.smokeDamage;
+      this.totalStats.fireHits += this.stats.fireHits;
+      this.totalStats.score += stageScore;
+
+      // Mostra mensagem de "Nivel Completo"
+      const completeText = this.add.text(this.scale.width / 2, this.scale.height / 2, `NÍVEL ${this.currentLevel} COMPLETO!`, {
+        fontFamily: 'Pixelify Sans',
+        fontSize: '48px',
+        color: '#fff1a8',
+        backgroundColor: '#163020',
+        padding: { x: 20, y: 10 }
+      }).setOrigin(0.5).setScrollFactor(0).setDepth(100);
+
+      this.time.delayedCall(1500, () => {
+        this.scene.start('GameScene', {
+          level: this.currentLevel + 1,
+          totalStats: this.totalStats
+        });
+      });
+    } else {
+      const finalScore = this.totalStats.score + stageScore;
+      this.scene.start('GameOverScene', {
+        ...this.stats,
+        seeds: this.totalStats.seeds + this.stats.seeds,
+        animals: this.totalStats.animals + this.stats.animals,
+        smokeDamage: this.totalStats.smokeDamage + this.stats.smokeDamage,
+        score: finalScore,
+        level: this.currentLevel,
+        escaped: false
+      });
+    }
   }
 }

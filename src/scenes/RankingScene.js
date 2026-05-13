@@ -21,17 +21,17 @@ export class RankingScene extends Phaser.Scene {
       ? ranking.map((entry, index) => `${index + 1}. ${entry.name} - ${entry.score} pts`)
       : ['Nenhuma pontuação registrada ainda.'];
 
-    this.add.text(width / 2, 155, lines.join('\n'), {
+    this.add.text(width / 2, 135, lines.join('\n'), {
       fontFamily: 'Pixelify Sans',
-      fontSize: '31px',
+      fontSize: '26px',
       color: '#f4e6c7',
       align: 'left',
-      lineSpacing: 12,
+      lineSpacing: 8,
     }).setOrigin(0.5, 0);
 
-    this.add.text(width / 2, height - 78, 'ENTER - Jogar   |   ESC - Menu', {
+    this.add.text(width / 2, height - 55, 'ENTER - Jogar   |   ESC - Menu', {
       fontFamily: 'Pixelify Sans',
-      fontSize: '27px',
+      fontSize: '24px',
       color: '#ffcf63',
     }).setOrigin(0.5);
 

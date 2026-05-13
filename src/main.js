@@ -5,6 +5,7 @@ import { MenuScene } from './scenes/MenuScene.js';
 import { GameScene } from './scenes/GameScene.js';
 import { GameOverScene } from './scenes/GameOverScene.js';
 import { RankingScene } from './scenes/RankingScene.js';
+import { PauseScene } from './scenes/PauseScene.js';
 
 const config = {
   type: Phaser.AUTO,
@@ -24,7 +25,7 @@ const config = {
       debug: false,
     },
   },
-  scene: [BootScene, MenuScene, GameScene, GameOverScene, RankingScene],
+  scene: [BootScene, MenuScene, GameScene, GameOverScene, RankingScene, PauseScene],
 };
 
 new Phaser.Game(config);

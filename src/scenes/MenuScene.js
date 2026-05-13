@@ -28,12 +28,6 @@ export class MenuScene extends Phaser.Scene {
       color: '#ffcf63',
     }).setOrigin(0.5);
 
-    this.add.text(width / 2, 415, 'R - Ranking', {
-      fontFamily: 'Pixelify Sans',
-      fontSize: '30px',
-      color: '#f4e6c7',
-    }).setOrigin(0.5);
-
     this.add.text(width / 2, height - 72, 'WASD ou setas para andar | Shift para correr | Espaço para jogar água', {
       fontFamily: 'Pixelify Sans',
       fontSize: '24px',
@@ -41,6 +35,5 @@ export class MenuScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     this.input.keyboard.once('keydown-ENTER', () => this.scene.start('GameScene'));
-    this.input.keyboard.once('keydown-R', () => this.scene.start('RankingScene'));
   }
 }

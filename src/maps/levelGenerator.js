@@ -1,29 +1,31 @@
 export const TILE_SIZE = 40;
 
-const WIDTH = 101;
-const HEIGHT = 85;
+export function generateLevel(levelNumber = 1) {
+  // Pac-man style: starts small and gets slightly larger
+  // Level 1: 21x15, Level 2: 23x17, etc.
+  const width = Math.min(61, 19 + levelNumber * 2);
+  const height = Math.min(51, 13 + levelNumber * 2);
 
-export function generateLevel() {
-  const grid = Array.from({ length: HEIGHT }, () => Array.from({ length: WIDTH }, () => '1'));
+  const grid = Array.from({ length: height }, () => Array.from({ length: width }, () => '1'));
   const visited = new Set();
   const start = { x: 1, y: 1 };
 
-  carveMaze(grid, visited, start.x, start.y);
-  addLoops(grid, 120);
+  carveMaze(grid, visited, start.x, start.y, width, height);
+  addLoops(grid, Math.floor((width * height) / 15), width, height);
 
-  const openCells = getOpenCells(grid);
+  const openCells = getOpenCells(grid, width, height);
   const exit = getFarthestCell(grid, start, openCells);
-  const fires = getFireCells(openCells, start, exit);
+  const fires = getFireCells(openCells, start, exit, levelNumber);
 
   placeTile(grid, start, 'S');
   placeTile(grid, exit, 'E');
   fires.forEach((fire, index) => placeTile(grid, fire, index === 0 ? 'B' : 'F'));
-  placeCollectibles(grid, openCells, start, exit, fires);
+  placeCollectibles(grid, openCells, start, exit, fires, levelNumber);
 
   return grid.map((row) => row.join(''));
 }
 
-function carveMaze(grid, visited, x, y) {
+function carveMaze(grid, visited, x, y, width, height) {
   visited.add(`${x},${y}`);
   grid[y][x] = '0';
 
@@ -38,18 +40,18 @@ function carveMaze(grid, visited, x, y) {
     const nextX = x + dx;
     const nextY = y + dy;
 
-    if (!isInsideMaze(nextX, nextY) || visited.has(`${nextX},${nextY}`)) return;
+    if (!isInsideMaze(nextX, nextY, width, height) || visited.has(`${nextX},${nextY}`)) return;
 
     grid[y + dy / 2][x + dx / 2] = '0';
-    carveMaze(grid, visited, nextX, nextY);
+    carveMaze(grid, visited, nextX, nextY, width, height);
   });
 }
 
-function addLoops(grid, count) {
+function addLoops(grid, count, width, height) {
   const walls = [];
 
-  for (let y = 2; y < HEIGHT - 2; y += 1) {
-    for (let x = 2; x < WIDTH - 2; x += 1) {
+  for (let y = 2; y < height - 2; y += 1) {
+    for (let x = 2; x < width - 2; x += 1) {
       if (grid[y][x] !== '1') continue;
 
       const horizontal = grid[y][x - 1] === '0' && grid[y][x + 1] === '0';
@@ -65,20 +67,23 @@ function addLoops(grid, count) {
     });
 }
 
-function getFireCells(openCells, start, exit) {
-  const nearbyFire = getNearestCellByDistance(openCells, start, 20, (cell) => distance(cell, exit) > 12);
+function getFireCells(openCells, start, exit, levelNumber) {
+  const fireCount = Math.min(12, 2 + Math.floor(levelNumber / 2));
+  const nearbyFireDist = Math.max(8, 15 - levelNumber);
+  
+  const nearbyFire = getNearestCellByDistance(openCells, start, nearbyFireDist, (cell) => distance(cell, exit) > 5);
   const candidates = shuffle(
     openCells.filter((cell) => (
-      distance(cell, start) > 22 &&
-      distance(cell, exit) > 12 &&
-      distance(cell, nearbyFire) > 10
+      distance(cell, start) > nearbyFireDist &&
+      distance(cell, exit) > 4 &&
+      distance(cell, nearbyFire) > 6
     )),
   );
   const fires = [nearbyFire];
 
   candidates.forEach((cell) => {
-    if (fires.length >= 8) return;
-    if (fires.every((fire) => distance(fire, cell) > 18)) {
+    if (fires.length >= fireCount) return;
+    if (fires.every((fire) => distance(fire, cell) > 8)) {
       fires.push(cell);
     }
   });
@@ -95,24 +100,27 @@ function getNearestCellByDistance(cells, origin, targetDistance, predicate = () 
     ))[0];
 }
 
-function placeCollectibles(grid, openCells, start, exit, fires) {
+function placeCollectibles(grid, openCells, start, exit, fires, levelNumber) {
   const candidates = shuffle(
     openCells.filter((cell) => (
-      distance(cell, start) > 5 &&
-      distance(cell, exit) > 2 &&
-      fires.every((fire) => distance(cell, fire) > 5)
+      distance(cell, start) > 2 &&
+      distance(cell, exit) > 1 &&
+      fires.every((fire) => distance(cell, fire) > 3)
     )),
   );
 
-  candidates.slice(0, 80).forEach((cell) => placeTile(grid, cell, 'C'));
-  candidates.slice(80, 120).forEach((cell) => placeTile(grid, cell, 'A'));
+  const totalItems = Math.min(candidates.length, 15 + levelNumber * 5);
+  const seedsCount = Math.floor(totalItems * 0.7);
+
+  candidates.slice(0, seedsCount).forEach((cell) => placeTile(grid, cell, 'C'));
+  candidates.slice(seedsCount, totalItems).forEach((cell) => placeTile(grid, cell, 'A'));
 }
 
-function getOpenCells(grid) {
+function getOpenCells(grid, width, height) {
   const cells = [];
 
-  for (let y = 1; y < HEIGHT - 1; y += 1) {
-    for (let x = 1; x < WIDTH - 1; x += 1) {
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
       if (grid[y][x] === '0') cells.push({ x, y });
     }
   }
@@ -158,8 +166,8 @@ function placeTile(grid, cell, tile) {
   grid[cell.y][cell.x] = tile;
 }
 
-function isInsideMaze(x, y) {
-  return x > 0 && y > 0 && x < WIDTH - 1 && y < HEIGHT - 1;
+function isInsideMaze(x, y, width, height) {
+  return x > 0 && y > 0 && x < width - 1 && y < height - 1;
 }
 
 function distance(a, b) {
