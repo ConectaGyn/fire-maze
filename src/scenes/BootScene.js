@@ -9,6 +9,7 @@ export class BootScene extends Phaser.Scene {
     this.load.image('fundo', 'fundo.png');
     this.load.image('fundo_perdeu', 'fundo_perdeu.png');
     this.load.image('fundo_ranking', 'fundo_ranking.png');
+    this.load.audio('music', 'song.mp3');
   }
 
   create() {

@@ -75,6 +75,17 @@ export class GameScene extends Phaser.Scene {
     this.createCompass();
     this.createFireEffects();
     this.createWaterEffects();
+    this.sounds.unlock();
+    
+    // Música de fundo
+    if (!this.bgMusic) {
+      this.bgMusic = this.sound.add('music', { loop: true, volume: 0.35 });
+    }
+    if (!this.bgMusic.isPlaying) {
+      this.bgMusic.play();
+    }
+
+    this.setupControls();
     this.setupCollisions();
     this.setupTimers();
 
@@ -251,11 +262,13 @@ export class GameScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     this.player.body.setSize(18, 20);
     this.player.body.setOffset(8, 12);
+  }
+
+  setupControls() {
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,SHIFT,SPACE');
     this.input.keyboard.on('keydown', () => this.sounds.unlock());
 
-    // Dev Mode Sequence Detector
     this.devInput = '';
     this.devMode = false;
     this.input.keyboard.on('keydown', (event) => {
@@ -265,7 +278,7 @@ export class GameScene extends Phaser.Scene {
         this.devInput = '';
         if (this.devMode) {
           this.waterLevel = WATER_MAX;
-          this.sounds.playSeed(); // Feedback sonoro de ativação
+          this.sounds.playSeed();
         }
       }
       if (this.devInput.length > 10) this.devInput = this.devInput.slice(-10);
@@ -278,6 +291,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     this.input.keyboard.on('keydown-ESC', () => {
+      if (this.bgMusic) this.bgMusic.stop();
       this.scene.start('MenuScene');
     });
   }
@@ -550,7 +564,7 @@ export class GameScene extends Phaser.Scene {
     this.updatePlayerFrame(velocityX, velocityY);
 
     if (velocityX !== 0 || velocityY !== 0) {
-      this.sounds.playStep();
+      // Som de caminhada removido a pedido do usuário
     }
   }
 
@@ -898,6 +912,8 @@ export class GameScene extends Phaser.Scene {
   finishGame(escaped) {
     if (this.finished) return;
     this.finished = true;
+    if (this.bgMusic) this.bgMusic.stop();
+    this.sounds.shutdown();
     this.stats.escaped = escaped;
     this.stats.timeRemaining = Math.max(0, this.stats.timeRemaining);
     const stageScore = calculateScore(this.stats);
