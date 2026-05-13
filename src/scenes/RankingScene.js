@@ -10,7 +10,9 @@ export class RankingScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const ranking = getRanking();
 
-    this.add.rectangle(0, 0, width, height, 0x122218).setOrigin(0);
+    const bg = this.add.image(width / 2, height / 2, 'fundo_ranking');
+    bg.setDisplaySize(width, height);
+    this.add.rectangle(0, 0, width, height, 0x000000, 0.55).setOrigin(0);
     this.add.text(width / 2, 70, 'TOP 10 GUARDIÕES DA FLORESTA', {
       fontFamily: 'Pixelify Sans',
       fontSize: '42px',

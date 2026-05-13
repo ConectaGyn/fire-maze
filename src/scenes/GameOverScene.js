@@ -13,7 +13,14 @@ export class GameOverScene extends Phaser.Scene {
     this.playerName = 'HEROI';
     this.cursorVisible = true;
 
-    this.add.rectangle(0, 0, width, height, data.escaped ? 0x163020 : 0x2a1714).setOrigin(0);
+    if (!data.escaped) {
+      const bg = this.add.image(width / 2, height / 2, 'fundo_perdeu');
+      bg.setDisplaySize(width, height);
+      if (bg.postFX) bg.postFX.addBlur(1, 1, 1, 0.75);
+      this.add.rectangle(0, 0, width, height, 0x000000, 0.4).setOrigin(0);
+    } else {
+      this.add.rectangle(0, 0, width, height, 0x163020).setOrigin(0);
+    }
     
     this.add.text(width / 2, 82, data.escaped ? 'Você escapou!' : 'O fogo alcançou você', {
       fontFamily: 'Pixelify Sans',

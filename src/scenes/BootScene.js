@@ -7,6 +7,8 @@ export class BootScene extends Phaser.Scene {
 
   preload() {
     this.load.image('fundo', 'fundo.png');
+    this.load.image('fundo_perdeu', 'fundo_perdeu.png');
+    this.load.image('fundo_ranking', 'fundo_ranking.png');
   }
 
   create() {
