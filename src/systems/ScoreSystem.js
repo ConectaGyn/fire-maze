@@ -8,6 +8,7 @@ export function calculateScore(stats) {
     stats.timeRemaining * 100 +
       stats.seeds * 150 +
       stats.animals * 300 +
+      stats.treesCleaned * 50 +
       exitBonus -
       smokePenalty -
       firePenalty,

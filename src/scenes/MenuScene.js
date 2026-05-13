@@ -7,33 +7,54 @@ export class MenuScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
-    this.add.rectangle(0, 0, width, height, 0x14251b).setOrigin(0);
-    this.add.text(width / 2, 115, 'Fuga do Incêndio', {
-      fontFamily: 'Pixelify Sans',
-      fontSize: '64px',
-      color: '#fff1a8',
-    }).setOrigin(0.5);
+    
+    // Fundo com imagem
+    const bg = this.add.image(width / 2, height / 2, 'fundo');
+    bg.setDisplaySize(width, height);
+    
+    // Aplicar Blur (PostFX requer Phaser 3.60+)
+    if (bg.postFX) {
+      bg.postFX.addBlur(1, 1, 1, 0.75); // Blur muito leve
+    }
+    
+    // Overlay escuro para aumentar contraste das letras
+    this.add.rectangle(0, 0, width, height, 0x000000, 0.45).setOrigin(0);
 
-    this.add.text(width / 2, 210, 'Encontre a Área Segura antes que o fogo feche o labirinto.', {
+    const titleStyle = {
       fontFamily: 'Pixelify Sans',
-      fontSize: '27px',
-      color: '#d8f2cf',
+      fontSize: '82px',
+      color: '#fff1a8',
+      stroke: '#000000',
+      strokeThickness: 10,
+      shadow: { color: '#000000', fill: true, offsetX: 4, offsetY: 4, blur: 8 }
+    };
+
+    const descStyle = {
+      fontFamily: 'Pixelify Sans',
+      fontSize: '28px',
+      color: '#ffffff',
+      stroke: '#000000',
+      strokeThickness: 4,
       align: 'center',
       wordWrap: { width: 720 },
-    }).setOrigin(0.5);
+      shadow: { color: '#000000', fill: true, offsetX: 2, offsetY: 2, blur: 4 }
+    };
 
-    this.add.text(width / 2, 350, 'ENTER - Jogar', {
+    const buttonStyle = {
       fontFamily: 'Pixelify Sans',
-      fontSize: '38px',
+      fontSize: '42px',
       color: '#ffcf63',
-    }).setOrigin(0.5);
+      stroke: '#000000',
+      strokeThickness: 6,
+      shadow: { color: '#000000', fill: true, offsetX: 3, offsetY: 3, blur: 5 }
+    };
 
-    this.add.text(width / 2, height - 72, 'WASD ou setas para andar | Shift para correr | Espaço para jogar água', {
-      fontFamily: 'Pixelify Sans',
-      fontSize: '24px',
-      color: '#a7c8a2',
-    }).setOrigin(0.5);
+    this.add.text(width / 2, 90, 'HERÓIS DAS FLORESTAS', titleStyle).setOrigin(0.5);
 
-    this.input.keyboard.once('keydown-ENTER', () => this.scene.start('GameScene'));
+    this.add.text(width / 2, 220, 'Encontre a Área Segura antes que o fogo feche o labirinto.', descStyle).setOrigin(0.5);
+
+    this.add.text(width / 2, 420, 'ENTER - Começar', buttonStyle).setOrigin(0.5);
+
+    this.input.keyboard.once('keydown-ENTER', () => this.scene.start('InstructionsScene'));
   }
 }

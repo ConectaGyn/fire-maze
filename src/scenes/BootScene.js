@@ -5,6 +5,10 @@ export class BootScene extends Phaser.Scene {
     super('BootScene');
   }
 
+  preload() {
+    this.load.image('fundo', 'fundo.png');
+  }
+
   create() {
     this.createTextures();
     this.scene.start('MenuScene');

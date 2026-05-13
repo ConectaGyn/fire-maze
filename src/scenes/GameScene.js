@@ -29,6 +29,7 @@ export class GameScene extends Phaser.Scene {
       animals: 0,
       smokeDamage: 0,
       fireHits: 0,
+      treesCleaned: 0,
       score: 0
     };
     this.finished = false;
@@ -47,6 +48,7 @@ export class GameScene extends Phaser.Scene {
       animals: 0,
       smokeDamage: 0,
       fireHits: 0,
+      treesCleaned: 0,
       timeRemaining: timeLimit,
       escaped: false,
     };
@@ -103,8 +105,11 @@ export class GameScene extends Phaser.Scene {
         this.add.image(worldX, worldY, tile === 'E' ? 'safe' : 'path');
 
         if (tile === '1') {
-          const wall = this.walls.create(worldX, worldY, this.getTreeTexture(x, y));
+          const variant = Math.abs((x * 17 + y * 31) % 4);
+          const wall = this.walls.create(worldX, worldY, `tree-${variant}`);
           wall.setDepth(3);
+          wall.setData('variant', variant);
+          wall.setData('burnt', false);
           wall.refreshBody();
           this.wallSprites.set(`${x},${y}`, wall);
         }
@@ -660,8 +665,15 @@ export class GameScene extends Phaser.Scene {
     const wall = this.wallSprites.get(`${x},${y}`);
     if (!wall || !wall.getData('burnt')) return;
 
+    let variant = wall.getData('variant');
+    if (variant === undefined) {
+      variant = Math.abs((x * 17 + y * 31) % 4);
+    }
+
     wall.setData('burnt', false);
-    wall.setTexture(this.getTreeTexture(x, y));
+    wall.setTexture(`tree-${variant}`);
+    this.stats.treesCleaned += 1;
+    this.sounds.playSeed();
     wall.setTint(0xbce8c0);
     this.time.delayedCall(180, () => wall.clearTint());
   }
@@ -896,6 +908,7 @@ export class GameScene extends Phaser.Scene {
       
       this.totalStats.seeds += this.stats.seeds;
       this.totalStats.animals += this.stats.animals;
+      this.totalStats.treesCleaned += this.stats.treesCleaned;
       this.totalStats.smokeDamage += this.stats.smokeDamage;
       this.totalStats.fireHits += this.stats.fireHits;
       this.totalStats.score += stageScore;
@@ -921,6 +934,7 @@ export class GameScene extends Phaser.Scene {
         ...this.stats,
         seeds: this.totalStats.seeds + this.stats.seeds,
         animals: this.totalStats.animals + this.stats.animals,
+        treesCleaned: this.totalStats.treesCleaned + this.stats.treesCleaned,
         smokeDamage: this.totalStats.smokeDamage + this.stats.smokeDamage,
         score: finalScore,
         level: this.currentLevel,

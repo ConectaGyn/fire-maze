@@ -33,7 +33,7 @@ export class GameOverScene extends Phaser.Scene {
       color: '#bfe8a5',
     }).setOrigin(0.5);
 
-    this.add.text(width / 2, 310, `Sementes: ${data.seeds}   Animais: ${data.animals}   Fumaça: ${data.smokeDamage}`, {
+    this.add.text(width / 2, 310, `Sementes: ${data.seeds}   Animais: ${data.animals}   Árvores: ${data.treesCleaned}   Fumaça: ${data.smokeDamage}`, {
       fontFamily: 'Pixelify Sans',
       fontSize: '24px',
       color: '#f4e6c7',
