@@ -147,6 +147,10 @@ Este projeto é uma experiência interativa com temática ambiental, usando mec�
 ## Contribuindo
 
 Veja [CONTRIBUTING.md](CONTRIBUTING.md).
-\n## Licença\n\n[MIT](LICENSE) © ConectaGyn\n
+
+## Licença
+
+[MIT](LICENSE) © ConectaGyn
+
 ---
 ConectaGyn
