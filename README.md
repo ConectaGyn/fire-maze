@@ -143,3 +143,14 @@ Executa uma prévia local da versão de produção.
 ## Observações
 
 Este projeto é uma experiência interativa com temática ambiental, usando mecânicas simples de sobrevivência para reforçar a importância da prevenção de queimadas e da proteção dos ecossistemas.
+
+## Contribuindo
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licença
+
+[MIT](LICENSE) © ConectaGyn
+
+---
+ConectaGyn
