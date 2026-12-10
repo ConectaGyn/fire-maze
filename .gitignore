@@ -1,25 +1,19 @@
-# Dependencies
+# Dependências
 node_modules/
 
-# Build outputs
+# Build
 dist/
-.next/
-
-# Local Python environment
-.venv/
 
 # Logs
 *.log
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
 
-# Environment files
+# Ambiente
 .env
 .env.*
+!.env.example
 
-# OS/editor files
+# SO / editor
 .DS_Store
 Thumbs.db
 .vscode/
